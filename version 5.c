@@ -1,6 +1,7 @@
 #include <stdio.h>
 
 #define MAX_BATCHES 50
+#define FILE_NAME "pharmacy_stock.txt"
 
 // Global variables
 char med_name[100];
@@ -16,21 +17,24 @@ int days_until_expiry;
 void banner(void);
 void menu(void);
 double calculate_total(int strip, double price);
-
-//y=year, m=month, d=day
 int date_to_days(int y, int m, int d);
 
-//cy = current year, cm = current month, cd = current day
-// ey = expiry year, em = expiry month, ed = expiry day
-int calculate_expiry_days(int cy, int cm, int cd, int ey, int em, int ed);
+//cy = current year, cm = current month, cd = current day, 
+//ey = expiry year, em = expiry month, ed = expiry day
+int calculate_expiry_days(int cy, int cm, int cd, int ey, int em, int ed); 
+                                                                        
 
 void record(char name[], int codes[], int count, int strip, double strip_price,
             double total_stock_value, int crnt_year, int crnt_month, int crnt_day,
             int expiry_year, int expiry_month, int expiry_day, int days_until_expiry);
+
 void decide(int days_until_expiry);
 
+// file functions
+void load_data(void);
+void save_data(void);
 
-// Menu action functions
+// Menu functions
 void receive_batch(void);
 void sell_strips(void);
 void check_expiry(void);
@@ -42,38 +46,7 @@ void choice(int ch);
 
 int main(void) {
     banner();
-
-    // First data entry
-    printf("Enter the medicine name: ");
-    scanf(" %99[^\n]", med_name);
-
-    printf("How many batch codes to enter (max %d): ", MAX_BATCHES);
-    scanf("%d", &batch_count);
-    if (batch_count < 1) {
-        batch_count = 1;
-    } else if (batch_count > MAX_BATCHES) {
-        batch_count = MAX_BATCHES;
-    }
-
-    for (int i = 0; i < batch_count; i++) {
-        printf("Enter batch code %d: ", i + 1);
-        scanf("%d", &batch_codes[i]);
-    }
-
-    printf("Enter the number of strips: ");
-    scanf("%d", &strip);
-
-    printf("Enter the price per strip: ");
-    scanf("%lf", &strip_price);
-
-    printf("Current date (YYYY / MM / DD): ");
-    scanf("%d %d %d", &crnt_year, &crnt_month, &crnt_day);
-
-    printf("Expiry date (YYYY / MM / DD): ");
-    scanf("%d %d %d", &expiry_year, &expiry_month, &expiry_day);
-
-    total_stock_value = calculate_total(strip, strip_price);
-    days_until_expiry = calculate_expiry_days(crnt_year, crnt_month, crnt_day, expiry_year, expiry_month, expiry_day);
+    load_data(); // Read everything from the .txt file 
 
     int ch;
     do {
@@ -82,11 +55,66 @@ int main(void) {
         scanf("%d", &ch);
 
         choice(ch);
-
         printf("\n");
     } while (ch != 7);
 
     return 0;
+}
+
+void load_data(void) {
+    FILE *fp = fopen(FILE_NAME, "r");
+    if (fp == NULL) {
+        printf("Could not open %s! \n", FILE_NAME);
+        return;
+    }
+
+    fscanf(fp, " %99[^\n]", med_name);
+    fscanf(fp, "%d", &batch_count);
+
+    for (int i = 0; i < batch_count; i++) {
+        fscanf(fp, "%d", &batch_codes[i]);
+    }
+
+    fscanf(fp, "%d %lf", &strip, &strip_price);
+    fscanf(fp, "%d %d %d", &crnt_year, &crnt_month, &crnt_day);
+    fscanf(fp, "%d %d %d", &expiry_year, &expiry_month, &expiry_day);
+
+    fclose(fp);
+
+    total_stock_value = calculate_total(strip, strip_price);
+    days_until_expiry = calculate_expiry_days(
+        crnt_year, crnt_month, crnt_day,
+        expiry_year, expiry_month, expiry_day);
+    
+}
+
+void save_data(void) {
+    FILE *fp = fopen(FILE_NAME, "w");
+    if (fp == NULL) {
+        printf("Could not save to %s!\n", FILE_NAME);
+        return;
+    }
+
+    total_stock_value = calculate_total(strip, strip_price);
+    days_until_expiry = calculate_expiry_days(
+        crnt_year, crnt_month, crnt_day,
+        expiry_year, expiry_month, expiry_day
+    );
+
+    fprintf(fp, "%s\n", med_name);
+    fprintf(fp, "%d\n", batch_count);
+
+    for (int i = 0; i < batch_count; i++) {
+        fprintf(fp, "%d ", batch_codes[i]);
+    }
+    fprintf(fp, "\n");
+
+    fprintf(fp, "%d %.2lf\n", strip, strip_price);
+    fprintf(fp, "%d %d %d\n", crnt_year, crnt_month, crnt_day);
+    fprintf(fp, "%d %d %d\n", expiry_year, expiry_month, expiry_day);
+
+    fclose(fp);
+    printf("Saved to %s!\n", FILE_NAME);
 }
 
 void banner(void) {
@@ -121,8 +149,6 @@ int date_to_days(int y, int m, int d) {
     return 365 * y + y / 4 - y / 100 + y / 400 + (153 * m - 457) / 5 + d - 306;
 }
 
-//cy = current year, cm = current month, cd = current day
-// ey = expiry year, em = expiry month, ed = expiry day
 int calculate_expiry_days(int cy, int cm, int cd, int ey, int em, int ed) {
     return date_to_days(ey, em, ed) - date_to_days(cy, cm, cd);
 }
@@ -189,7 +215,10 @@ void receive_batch(void) {
     scanf("%d %d %d", &expiry_year, &expiry_month, &expiry_day);
 
     total_stock_value = calculate_total(strip, strip_price);
-    days_until_expiry = calculate_expiry_days(crnt_year, crnt_month, crnt_day, expiry_year, expiry_month, expiry_day);
+    days_until_expiry = calculate_expiry_days(
+        crnt_year, crnt_month, crnt_day,
+        expiry_year, expiry_month, expiry_day
+    );
 
     printf("New batch received and updated successfully!\n");
 }
@@ -216,7 +245,10 @@ void sell_strips(void) {
 
 void check_expiry(void) {
     printf("\n--- Batch Expiry Status ---\n");
-    days_until_expiry = calculate_expiry_days(crnt_year, crnt_month, crnt_day, expiry_year, expiry_month, expiry_day);
+    days_until_expiry = calculate_expiry_days(
+        crnt_year, crnt_month, crnt_day,
+        expiry_year, expiry_month, expiry_day
+    );
     record(med_name, batch_codes, batch_count, strip, strip_price, total_stock_value,
            crnt_year, crnt_month, crnt_day,
            expiry_year, expiry_month, expiry_day, days_until_expiry);
@@ -239,8 +271,21 @@ void show_total_value(void) {
 }
 
 void save_and_load(void) {
+    int op;
     printf("\n--- Save & Load ---\n");
-    printf("Saved\n");
+    printf("1. Save to file\n");
+    printf("2. Load from file\n");
+    printf("Choose: ");
+    scanf("%d", &op);
+
+    if (op == 1) {
+        save_data();
+    } else if (op == 2) {
+        load_data();
+        printf("Loaded from %s!\n", FILE_NAME);
+    } else {
+        printf("Invalid choice!\n");
+    }
 }
 
 void exit_program(void) {
