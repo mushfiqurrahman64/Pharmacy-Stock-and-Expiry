@@ -291,7 +291,7 @@ void menu(void)
     printf("+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~+\n");
     printf("|                            MENU                               |\n");
     printf("+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~+\n");
-    printf("   1. Add & append a medicine                                  \n");
+    printf("   1. Add a medicine                                            \n");
     printf("   2. Search medicine by name / power                          \n");
     printf("   3. Sell strips                                                \n");
     printf("   4. Batches that are expiring                                  \n");
@@ -352,10 +352,10 @@ void add_medicine(void)
 
     Medicine m;
     printf("\n--- Add Medicine ---\n");
-    printf("Medicine name (single word, jemon Napa): ");
+    printf("Medicine name : ");
     scanf(" %59s", m.name);
 
-    printf("Power (jemon 500mg): ");
+    printf("Power : ");
     scanf(" %19s", m.power);
 
     printf("How many batch codes (max %d): ", MAX_BATCHES);
@@ -414,7 +414,7 @@ void search_medicine(void)
 
     if (mode == 2)
     {
-        printf("Enter power (jemon 500mg): ");
+        printf("Enter power : ");
         scanf(" %19s", power_query);
         to_upper_str(power_query);
     }
@@ -504,7 +504,7 @@ void check_reorder(void)
     }
     if (!any_low)
     {
-        printf("All medicines are at or above reorder level.\n");
+        printf("All medicines are above reorder level.\n");
     }
 }
 
